@@ -4,6 +4,9 @@ plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
+// The options screen API changed in 26.2. The source fits both sides, but a jar only runs on the side it was compiled for.
+def supported = minecraft_version.startsWith('26.1') ? ['26.1', '26.2', '26.1.x'] : ['26.2', '26.5', '26.2-26.4.x']
+
 repositories {
 	exclusiveContent {
 		forRepository { maven { url = 'https://maven.terraformersmc.com/releases/' } }
@@ -35,7 +38,7 @@ dependencies {
 }
 
 processResources {
-	def props = [version: project.version, minecraft_version: minecraft_version]
+	def props = [version: project.version, minecraft_min: supported[0], minecraft_max: supported[1]]
 	inputs.properties props
 	filesMatching(['fabric.mod.json', 'META-INF/*.toml']) { expand props }
 }
@@ -45,6 +48,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 jar {
+	archiveClassifier = "mc${supported[2]}"
 	// Forge finds mixin configs through the manifest
 	manifest.attributes 'MixinConfigs': 'workbenchfinder.mixins.json'
 }

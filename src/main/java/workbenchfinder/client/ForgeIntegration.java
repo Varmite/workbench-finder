@@ -18,7 +18,8 @@ public class ForgeIntegration {
 	// Separate class: Forge reflects over the outer one, which fails on servers if it mentions Screen
 	private static class Client {
 		static void register(FMLJavaModLoadingContext context) {
-			ConfigScreenHandler.ConfigScreenFactory.register(context, parent -> new ConfigScreen(parent));
+			context.registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
+				() -> new ConfigScreenHandler.ConfigScreenFactory((minecraft, parent) -> new ConfigScreen(parent)));
 		}
 	}
 }

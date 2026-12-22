@@ -71,7 +71,8 @@ class Server:
 
     def data(self, selector, path):
         self.run(f"data get entity {selector} {path}")
-        return self.expect(r"has the following entity data: (.*)")[1]
+        # Before 1.21.5 text is JSON inside a string, so its backslashes are doubled
+        return self.expect(r"has the following entity data: (.*)")[1].replace("\\\\", "\\")
 
     def stop(self):
         self.run("stop")
@@ -86,7 +87,8 @@ LECTERN = "setblock 4 100 2 lectern"
 
 s = Server()
 try:
-    s.run("forceload add 0 0", "execute in the_nether run forceload add 0 0")
+    # Older versions keep the chunks around the world spawn loaded, so move it away from the test
+    s.run("setworldspawn 5000 100 5000", "forceload add 0 0", "execute in the_nether run forceload add 0 0")
     time.sleep(3)
     s.run("fill 0 99 0 5 103 5 glass hollow", SPAWN)
     time.sleep(2)
@@ -101,7 +103,7 @@ try:
     assert len(texts) == 1 and r" 1\n4, 100, 2" in texts.pop(), texts
     print("ok   both labels have the same text")
 
-    s.run(f'data merge entity {VILLAGER} {{CustomName:"Bob"}}')
+    s.run(f'data merge entity {VILLAGER} {{CustomName:\'"Bob"\'}}')  # JSON for versions before 1.21.5, still a name after
     s.check_above("label moves above a custom name", 2.55)
 
     s.stop()
@@ -114,7 +116,8 @@ try:
     s.run("forceload add 0 0")
     s.check("labels return with the chunk, without duplicates", ANY, 2)
 
-    s.run(f"execute in the_nether run setblock 2 99 2 glass", f"execute in the_nether run fill 1 100 1 3 102 3 air",
+    # Walled in: a label left in a chunk that is loaded but not simulated stays until the chunk is simulated again
+    s.run("execute in the_nether run fill 0 99 0 5 103 5 glass hollow",
           f"execute in the_nether run tp {VILLAGER} 2.5 100 2.5")
     time.sleep(2)
     s.check("no stray label after changing dimension", ANY, 2)
@@ -124,8 +127,7 @@ try:
 
     s.run(SPAWN, "setblock 1 100 4 lectern")
     s.check("second villager labelled", ANY, 4)
-    s.run("data get entity @e[type=text_display,limit=1,sort=nearest,x=1.5,y=101.25,z=4.5] text")
-    second = s.expect(r"has the following entity data: (.*)")[1]
+    second = s.data("@e[type=text_display,limit=1,sort=nearest,x=1.5,y=101.25,z=4.5]", "text")
     assert r" 2\n1, 100, 4" in second, second
     print("ok   second villager of the same profession is number 2")
     s.run("setblock 1 100 4 air", "kill @e[type=villager]", SPAWN)
