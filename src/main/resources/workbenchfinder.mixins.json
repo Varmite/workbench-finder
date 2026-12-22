@@ -3,6 +3,6 @@
 	"minVersion": "0.8.5",
 	"package": "workbenchfinder.mixin",
 	"compatibilityLevel": "JAVA_21",
-	"mixins": ["DisplayInvoker", "DisplayMixin", "TextDisplayInvoker", "VillagerMixin"],
+	"mixins": ["DisplayInvoker", "DisplayMixin", "EntityInvoker", "TextDisplayInvoker", "VillagerMixin"],
 	"injectors": { "defaultRequire": 1 }
 }

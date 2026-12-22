@@ -21,7 +21,7 @@ public class ConfigScreen extends OptionsSubScreen {
 			OptionInstance.noTooltip(),
 			(caption, percent) -> Options.genericValueLabel(caption, Component.literal(percent + "%")),
 			// Steps of 5%
-			new OptionInstance.IntRange(ClientConfig.MIN_SCALE / 5, ClientConfig.MAX_SCALE / 5).xmap(step -> step * 5, percent -> percent / 5, true),
+			new OptionInstance.IntRange(ClientConfig.MIN_SCALE / 5, ClientConfig.MAX_SCALE / 5).xmap(step -> step * 5, percent -> percent / 5),
 			ClientConfig.tagScale,
 			percent -> ClientConfig.tagScale = percent
 		));
