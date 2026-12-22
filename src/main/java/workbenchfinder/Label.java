@@ -8,14 +8,13 @@ import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
@@ -45,8 +44,7 @@ public class Label extends Display.TextDisplay {
 	private final @Nullable BlockPos bench;
 
 	private Label(Level level, Villager villager, @Nullable BlockPos bench) {
-		// By name, because the class holding the constant was renamed in 26.2
-		super(BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("text_display")), level);
+		super(EntityType.TEXT_DISPLAY, level);
 		this.villager = villager;
 		this.bench = bench;
 		DisplayInvoker display = (DisplayInvoker) this;

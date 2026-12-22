@@ -11,6 +11,6 @@
 	},
 	"mixins": ["workbenchfinder.mixins.json"],
 	"depends": {
-		"minecraft": ">=${minecraft_min} <${minecraft_max}"
+		"minecraft": "1.21.11"
 	}
 }
