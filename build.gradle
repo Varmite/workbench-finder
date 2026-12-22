@@ -1,54 +1,36 @@
-// Loom only supplies Minecraft and Mixin to compile against. Loader APIs are used only by the three small
-// *Integration classes, each loaded by its own loader, so the one jar runs on Fabric, NeoForge and Forge.
+// Fabric and Forge each rename Minecraft's code differently at runtime on this version, so each gets its own jar from the
+// same source. This project builds the Fabric one, forge/ the Forge one.
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'net.neoforged.moddev.legacyforge' version '2.0.151' apply false
 }
-
-// The options screen API changed in 26.2. The source fits both sides, but a jar only runs on the side it was compiled for.
-def supported = minecraft_version.startsWith('26.1') ? ['26.1', '26.2', '26.1.x'] : ['26.2', '26.5', '26.2-26.4.x']
 
 repositories {
 	exclusiveContent {
 		forRepository { maven { url = 'https://maven.terraformersmc.com/releases/' } }
 		filter { includeGroup 'com.terraformersmc' }
 	}
-	exclusiveContent {
-		forRepository { maven { url = 'https://maven.neoforged.net/releases/' } }
-		filter { includeGroupAndSubgroups 'net.neoforged' }
-	}
-	exclusiveContent {
-		forRepository { maven { url = 'https://maven.minecraftforge.net/' } }
-		filter { includeGroupAndSubgroups 'net.minecraftforge' }
-	}
 }
 
 dependencies {
 	minecraft "com.mojang:minecraft:${minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${loader_version}"
-
-	compileOnly("com.terraformersmc:modmenu:${modmenu_version}") { transitive = false }
-	compileOnly("net.neoforged:neoforge:${neoforge_version}:universal") { transitive = false }
-	compileOnly("net.neoforged.fancymodloader:loader:${neoforge_loader_version}") { transitive = false }
-	compileOnly("net.neoforged:mergetool:2.0.7:api") { transitive = false }
-	compileOnly("net.minecraftforge:forge:${forge_version}:universal") { transitive = false }
-	compileOnly("net.minecraftforge:fmlcore:${forge_version}") { transitive = false }
-	compileOnly("net.minecraftforge:fmlloader:${forge_version}") { transitive = false }
-	compileOnly("net.minecraftforge:javafmllanguage:${forge_version}") { transitive = false }
-	compileOnly("net.minecraftforge:mergetool-api:1.0") { transitive = false }
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+	modCompileOnly("com.terraformersmc:modmenu:${modmenu_version}") { transitive = false }
 }
 
+sourceSets.main.java.exclude '**/ForgeIntegration.java'
+
 processResources {
-	def props = [version: project.version, minecraft_min: supported[0], minecraft_max: supported[1]]
-	inputs.properties props
-	filesMatching(['fabric.mod.json', 'META-INF/*.toml']) { expand props }
+	exclude 'META-INF/mods.toml'
+	inputs.property 'version', project.version
+	filesMatching('fabric.mod.json') { expand version: project.version }
 }
 
 tasks.withType(JavaCompile).configureEach {
-	options.release = 25
+	options.release = 17
 }
 
-jar {
-	archiveClassifier = "mc${supported[2]}"
-	// Forge finds mixin configs through the manifest
-	manifest.attributes 'MixinConfigs': 'workbenchfinder.mixins.json'
+remapJar {
+	archiveClassifier = "mc${minecraft_version}-fabric"
 }

@@ -13,6 +13,6 @@ displayTest = "IGNORE_ALL_VERSION"
 [[dependencies.workbenchfinder]]
 modId = "minecraft"
 mandatory = true
-versionRange = "[${minecraft_min},${minecraft_max})"
+versionRange = "[1.20.1,1.20.2)"
 ordering = "NONE"
 side = "BOTH"

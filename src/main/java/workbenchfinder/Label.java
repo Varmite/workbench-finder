@@ -3,28 +3,28 @@ package workbenchfinder;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.TeleportTransition;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import workbenchfinder.mixin.DisplayInvoker;
+import workbenchfinder.mixin.EntityInvoker;
 import workbenchfinder.mixin.TextDisplayInvoker;
 
 /**
@@ -35,7 +35,7 @@ public class Label extends Display.TextDisplay {
 	/** Invisible mark in the synced text (its shift-click insertion), so clients with the mod can tell labels apart. */
 	public static final String MARKER = "workbenchfinder:label";
 
-	private record Number(Holder<VillagerProfession> profession, int value) {}
+	private record Number(VillagerProfession profession, int value) {}
 
 	// shortcut: kept in memory, so villagers may be renumbered after a restart; move to SavedData if that matters
 	private static final Map<MinecraftServer, Map<UUID, Number>> NUMBERS = new WeakHashMap<>();
@@ -45,14 +45,12 @@ public class Label extends Display.TextDisplay {
 	private final @Nullable BlockPos bench;
 
 	private Label(Level level, Villager villager, @Nullable BlockPos bench) {
-		// By name, because the class holding the constant was renamed in 26.2
-		super(BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("text_display")), level);
+		super(EntityType.TEXT_DISPLAY, level);
 		this.villager = villager;
 		this.bench = bench;
 		DisplayInvoker display = (DisplayInvoker) this;
 		display.workbenchfinder$setBillboardConstraints(BillboardConstraints.CENTER);
 		display.workbenchfinder$setViewRange(0.5F); // 32 blocks
-		display.workbenchfinder$setPosRotInterpolationDuration(3); // ticks, the same smoothing mobs get
 		((TextDisplayInvoker) this).workbenchfinder$setFlags((byte) (FLAG_SEE_THROUGH | FLAG_USE_DEFAULT_BACKGROUND));
 	}
 
@@ -67,10 +65,9 @@ public class Label extends Display.TextDisplay {
 		// Golden-ratio steps keep the colours of neighbouring workstations far apart
 		float hue = (float) Mth.positiveModulo(pos.hashCode() * 0.618034, 1.0);
 		Component text = Component.empty()
-			.append(villager.getVillagerData().profession().value().name())
+			.append(((EntityInvoker) villager).workbenchfinder$getTypeName())
 			.append(" " + number(villager, level.getServer()) + "\n" + pos.toShortString())
-			.withStyle(style -> style.withInsertion(MARKER))
-			.withColor(Mth.hsvToRgb(hue, 0.5F, 1.0F));
+			.withStyle(style -> style.withInsertion(MARKER).withColor(Mth.hsvToRgb(hue, 0.5F, 1.0F)));
 
 		// Derived from the villager's own id, so a villager can never have two
 		UUID headId = new UUID(villager.getUUID().getMostSignificantBits(), ~villager.getUUID().getLeastSignificantBits());
@@ -98,7 +95,7 @@ public class Label extends Display.TextDisplay {
 			above.setPos(pos.getX() + 0.5, pos.getY() + 1.25, pos.getZ() + 0.5);
 			benchLevel.addFreshEntity(above);
 		} else {
-			above = found.getFirst();
+			above = found.get(0);
 			above.villager = villager;
 		}
 		above.setText(text);
@@ -107,7 +104,7 @@ public class Label extends Display.TextDisplay {
 	/** The villager's number among those sharing its profession: the lowest one free when it was first labelled. */
 	private static int number(Villager villager, MinecraftServer server) {
 		Map<UUID, Number> numbers = NUMBERS.computeIfAbsent(server, s -> new HashMap<>());
-		Holder<VillagerProfession> profession = villager.getVillagerData().profession();
+		VillagerProfession profession = villager.getVillagerData().getProfession();
 		Number number = numbers.get(villager.getUUID());
 		if (number == null || !number.profession.equals(profession)) {
 			int value = 1;
@@ -133,7 +130,7 @@ public class Label extends Display.TextDisplay {
 		// Vanilla only forgets a broken workstation once the villager is near it, so check the block itself.
 		// An unloaded one cannot have been broken, and looking it up would read from disk.
 		boolean exists = !level.isLoaded(site.pos())
-			|| level.getPoiManager().exists(site.pos(), villager.getVillagerData().profession().value().heldJobSite());
+			|| level.getPoiManager().exists(site.pos(), villager.getVillagerData().getProfession().heldJobSite());
 		return exists ? site : null;
 	}
 
@@ -165,17 +162,24 @@ public class Label extends Display.TextDisplay {
 
 	// Not shouldBeSaved(): entities that return false there are skipped when their chunk unloads, and leak
 	@Override
-	public boolean saveAsPassenger(ValueOutput output) {
+	public boolean saveAsPassenger(CompoundTag output) {
 		return false;
 	}
 
 	// Changing dimension would recreate this as a plain, permanent text display
 	@Override
-	public @Nullable Entity teleport(TeleportTransition transition) {
-		if (transition.newLevel() != level()) {
+	public @Nullable Entity changeDimension(ServerLevel target) {
+		discard();
+		return null;
+	}
+
+	// The same for commands, which do not go through changeDimension
+	@Override
+	public boolean teleportTo(ServerLevel target, double x, double y, double z, Set<RelativeMovement> relative, float yaw, float pitch) {
+		if (target != level()) {
 			discard();
-			return null;
+			return false;
 		}
-		return super.teleport(transition);
+		return super.teleportTo(target, x, y, z, relative, yaw, pitch);
 	}
 }

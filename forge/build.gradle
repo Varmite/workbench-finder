@@ -1,0 +1,48 @@
+plugins {
+	id 'net.neoforged.moddev.legacyforge'
+}
+
+base.archivesName = rootProject.name
+
+legacyForge {
+	version = forge_version
+}
+
+mixin {
+	add sourceSets.main, 'workbenchfinder.refmap.json'
+	config 'workbenchfinder.mixins.json'
+}
+
+dependencies {
+	annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+sourceSets.main {
+	java.srcDir rootProject.file('src/main/java')
+	java.exclude '**/ModMenuIntegration.java'
+	resources.srcDir rootProject.file('src/main/resources')
+}
+
+processResources {
+	exclude 'fabric.mod.json'
+	inputs.property 'version', project.version
+	filesMatching('META-INF/mods.toml') { expand version: project.version }
+	// Only Forge needs one; Fabric's names are remapped in the classes themselves
+	filesMatching('workbenchfinder.mixins.json') {
+		filter { it.replace('"required": true,', '"required": true, "refmap": "workbenchfinder.refmap.json",') }
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 17
+}
+
+jar {
+	// Forge finds mixin configs through the manifest
+	manifest.attributes 'MixinConfigs': 'workbenchfinder.mixins.json'
+}
+
+reobfJar {
+	archiveClassifier = "mc${minecraft_version}-forge"
+	destinationDirectory = rootProject.layout.buildDirectory.dir('libs')
+}

@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
 import org.slf4j.Logger;
 
 /** This player's own settings for how the name tags are drawn. */
@@ -27,7 +28,7 @@ public final class ClientConfig {
 				Properties properties = new Properties();
 				properties.load(reader);
 				showTags = !"false".equalsIgnoreCase(properties.getProperty("showTags", "true").trim());
-				tagScale = Math.clamp(Integer.parseInt(properties.getProperty("tagScale", "100").trim()), MIN_SCALE, MAX_SCALE);
+				tagScale = Mth.clamp(Integer.parseInt(properties.getProperty("tagScale", "100").trim()), MIN_SCALE, MAX_SCALE);
 			} catch (IOException | IllegalArgumentException e) {
 				LOGGER.error("Could not read {}", FILE, e);
 			}

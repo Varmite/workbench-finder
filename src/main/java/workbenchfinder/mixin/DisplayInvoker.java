@@ -6,9 +6,6 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(Display.class)
 public interface DisplayInvoker {
-	@Invoker("setPosRotInterpolationDuration")
-	void workbenchfinder$setPosRotInterpolationDuration(int ticks);
-
 	@Invoker("setBillboardConstraints")
 	void workbenchfinder$setBillboardConstraints(Display.BillboardConstraints constraints);
 
