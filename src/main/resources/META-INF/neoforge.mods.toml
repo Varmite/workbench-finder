@@ -1,0 +1,19 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "workbenchfinder"
+version = "${version}"
+displayName = "Workbench Finder"
+description = "Labels each villager and its workstation with a matching name tag. Only the server needs it."
+
+[[mixins]]
+config = "workbenchfinder.mixins.json"
+
+[[dependencies.workbenchfinder]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft_version},26.5)"
+ordering = "NONE"
+side = "BOTH"

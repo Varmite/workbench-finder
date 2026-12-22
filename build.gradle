@@ -1,0 +1,50 @@
+// Loom only supplies Minecraft and Mixin to compile against. Loader APIs are used only by the three small
+// *Integration classes, each loaded by its own loader, so the one jar runs on Fabric, NeoForge and Forge.
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+repositories {
+	exclusiveContent {
+		forRepository { maven { url = 'https://maven.terraformersmc.com/releases/' } }
+		filter { includeGroup 'com.terraformersmc' }
+	}
+	exclusiveContent {
+		forRepository { maven { url = 'https://maven.neoforged.net/releases/' } }
+		filter { includeGroupAndSubgroups 'net.neoforged' }
+	}
+	exclusiveContent {
+		forRepository { maven { url = 'https://maven.minecraftforge.net/' } }
+		filter { includeGroupAndSubgroups 'net.minecraftforge' }
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${loader_version}"
+
+	compileOnly("com.terraformersmc:modmenu:${modmenu_version}") { transitive = false }
+	compileOnly("net.neoforged:neoforge:${neoforge_version}:universal") { transitive = false }
+	compileOnly("net.neoforged.fancymodloader:loader:${neoforge_loader_version}") { transitive = false }
+	compileOnly("net.neoforged:mergetool:2.0.7:api") { transitive = false }
+	compileOnly("net.minecraftforge:forge:${forge_version}:universal") { transitive = false }
+	compileOnly("net.minecraftforge:fmlcore:${forge_version}") { transitive = false }
+	compileOnly("net.minecraftforge:fmlloader:${forge_version}") { transitive = false }
+	compileOnly("net.minecraftforge:javafmllanguage:${forge_version}") { transitive = false }
+	compileOnly("net.minecraftforge:mergetool-api:1.0") { transitive = false }
+}
+
+processResources {
+	def props = [version: project.version, minecraft_version: minecraft_version]
+	inputs.properties props
+	filesMatching(['fabric.mod.json', 'META-INF/*.toml']) { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 25
+}
+
+jar {
+	// Forge finds mixin configs through the manifest
+	manifest.attributes 'MixinConfigs': 'workbenchfinder.mixins.json'
+}
